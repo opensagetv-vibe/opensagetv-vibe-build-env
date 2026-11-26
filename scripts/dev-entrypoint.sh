@@ -16,8 +16,12 @@ logo=/workspace/logo
 android=/workspace/android-client
 sagemc=/workspace/sagemc
 manifest=/workspace/release-manifest
-production_image="${OPENSAGETV_VIBE_SERVER_IMAGE:-ghcr.io/opensagetv-vibe/opensagetv-vibe-server:u26-gpu-j11}"
-debug_image="${OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE:-ghcr.io/opensagetv-vibe/opensagetv-vibe-server:u26-gpu-j11-debug}"
+export SAGETV_CORE_FLAVOR="${SAGETV_CORE_FLAVOR:-stock}"
+case "$SAGETV_CORE_FLAVOR" in stock|vibe) ;; *) echo 'SAGETV_CORE_FLAVOR must be stock or vibe' >&2; exit 2 ;; esac
+runtime_suffix=''
+[[ "$SAGETV_CORE_FLAVOR" != stock ]] || runtime_suffix='-stock'
+production_image="${OPENSAGETV_VIBE_SERVER_IMAGE:-ghcr.io/opensagetv-vibe/opensagetv-vibe-server:u26-gpu-j11$runtime_suffix}"
+debug_image="${OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE:-ghcr.io/opensagetv-vibe/opensagetv-vibe-server:u26-gpu-j11$runtime_suffix-debug}"
 
 validate_environment() {
   grep -q '^VERSION_ID="26.04"$' /etc/os-release
@@ -204,6 +208,10 @@ package_mim_plugin_runtime() {
 }
 
 runtime_stage() {
+  if [[ "$SAGETV_CORE_FLAVOR" == stock ]]; then
+    python3 "$container/scripts/stage-stock-core.py"
+    return
+  fi
   env \
     CORE_PACKAGE="$core/output/packages/sagetv-server-x86_64.tar.gz" \
     XMLTV_OUTPUT="$xmltv/output" \
@@ -239,6 +247,11 @@ runtime_image_status() {
 }
 
 runtime_test() {
+  if [[ "$SAGETV_CORE_FLAVOR" == stock ]]; then
+    env OPENSAGETV_VIBE_SERVER_IMAGE="$production_image" \
+      bash "$container/tests/stock-runtime-validation.sh"
+    return
+  fi
   mkdir -p "$manifest/output/test-results"
   env \
     CORE_SOURCE="$core" \
@@ -258,6 +271,9 @@ runtime_update_package() {
 }
 
 runtime_update_test() {
+  [[ "$SAGETV_CORE_FLAVOR" == vibe ]] || {
+    echo 'Stock runtime uses SageTV plugin manager, not legacy component tests' >&2; return 2;
+  }
   local component="${1:-all}"
   if [[ "$component" == all ]]; then
     for item in core xmltv tmdb comskip; do
@@ -277,6 +293,13 @@ runtime_update_test() {
 }
 
 release_package() {
+  if [[ "$SAGETV_CORE_FLAVOR" == stock ]]; then
+    env OPENSAGETV_VIBE_SERVER_IMAGE="$production_image" \
+      OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE="$debug_image" \
+      STOCK_SBOM_SCRIPT="$manifest/scripts/generate-sbom.py" \
+      bash "$container/scripts/export-stock-runtime.sh"
+    return
+  fi
   env \
     CORE_SOURCE="$core" MIM_SOURCE="$fm" FFMPEG_PLUGIN_SOURCE="$ffmpeg_plugin" \
     CORE_MCP_SOURCE="$core_mcp" XMLTV_SOURCE="$xmltv" TMDB_SOURCE="$tmdb" \

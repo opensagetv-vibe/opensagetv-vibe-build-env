@@ -1,5 +1,40 @@
 # OpenSageTV Vibe build-environment handoff
 
+## Current2026-11-26 - coordinated publication pilot
+
+User authorizes related source/plugin publication. Local stock workflow3tests
+and native-layout workspace contracts pass; optional headless-audio checks
+remain part of the pilot gate. Push this repository first and wait for its
+required green workflow before another repository push. No registry image,
+live-server or device update is included.
+
+## WEBKIT-001 dependency (2026-11-10)
+
+Current2026-11-19 WEBKIT-002: optional setup installs Pulse17/null-sink and
+GStreamer GL; prepare-headless-audio.sh idempotently ensures the local Unix
+backend without printing cookie state. Actual WebKit WEB104 visible480p/1Mbps
+20s passes225314. Offscreen helper also needed visible positioning; no
+production encoder/SageTV change or physical-phone/audio claim. No publication.
+
+The optional `scripts/setup-webkit.sh` runs inside the existing dev container's
+pinned web-python; matching engine/dependency install and launch PASS. Correct
+source mount is `/workspace/release-manifest`, not this session's `/project`
+(which is MIM). Web Client's56 Chromium/WebKit viewport and8 PWA shell checks
+pass with synthetic Sage transport. Physical iPhone acceptance remains separate.
+No image rebuild, runtime/Core change, ADB identity change or publication.
+
+## Stock-first runtime (2026-11-09)
+
+Container STOCK-001..004 is priority. Controller defaults stock flavor/separate
+stock tags; stages official binaries without Vibe Core/XMLTV/MCP dependencies,
+runs dedicated stock gates and exports stock-only runtime media. Both launcher
+environment boundaries forward SAGETV_CORE_FLAVOR; legacy Vibe explicit only.
+No dev image rebuild needed: controller remains bind-mounted. No live175/232
+updates or false GPU/full-DVD parity claim. Follow owning container evidence.
+Controller dependency is ledger-complete:3 focused tests and the native-layout
+twelve-project workflow contract pass. Shared runtime evidence belongs to the
+container STOCK-003 result; manager install/GPU/playback still require gates.
+
 ## SageMC development plugin rename (2026-10-21)
 
 SAGEMC-PLUGIN-001 follows opensagetv-vibe-sagemc-Plugin in checkout, registry,

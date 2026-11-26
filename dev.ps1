@@ -6,6 +6,7 @@ function Convert-ToWslPath([string]$Path){$full=[IO.Path]::GetFullPath($Path);if
 if(-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)){throw 'WSL is required on Windows.'}
 $linuxRoot=Convert-ToWslPath $root
 $forwardedEnvironment = @(
+  'SAGETV_CORE_FLAVOR',
   'OPENDCT_TEST_HOST','OPENDCT_TEST_PORT','OPENDCT_TEST_ENCODER',
   'OPENSAGETV_VIBE_RELEASE_ID','OPENSAGETV_VIBE_BUILD_IMAGE',
   'OPENSAGETV_VIBE_SERVER_IMAGE','OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE',

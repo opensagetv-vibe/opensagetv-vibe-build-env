@@ -1,5 +1,23 @@
 # Changelog
 
+- 2026-11-26 PUBLISH-001: prepare the qualified stock-first controller, persistent
+  device environment forwarding and optional WebKit/headless-audio tooling for
+  coordinated source publication. No registry image or live-server changes.
+
+- 2026-11-19 WEBKIT-002: qualify actual media, not launch alone, with optional
+  local Pulse null-sink/GL dependencies and reusable readiness. No server,
+  Android, firmware or published-image changes.
+
+- 2026-11-10 WEBKIT-001: optional pinned Playwright WebKit setup/launch helper
+  in the one dev container, plus explicit mounted-source/interpreter workflow.
+  Installed-engine launch passes; no runtime image or Android change.
+
+- 2026-11-09 STOCK-001 controller: make official stock runtime staging, separate
+  stock tags, isolated qualification and offline stock exports the default.
+  Forward explicit flavor on Windows/Linux, reject invalid flavors and legacy
+  component-update tests in stock mode. No dependency-image rebuild or new Core
+  compilation required. Focused controller/workspace contracts added.
+
 - 2026-10-21 SAGEMC-PLUGIN-001: follow SageMC-Plugin source naming and bounded
   plugin development-install dispatch; retain offline recovery explicitly.
   Workflow/controller/handoff checks pass, stable mounts and keys preserved.

@@ -1,5 +1,25 @@
 # OpenSageTV Vibe unified build environment
 
+Optional Web Client WebKit tests (WEBKIT-001): in the existing dev container,
+run `bash /workspace/release-manifest/scripts/setup-webkit.sh`. This uses the
+pinned `/opt/opensagetv-vibe/web-python/bin/python3` environment, installs the
+matching Playwright engine/dependencies and verifies launch. `/project` is the
+invoking component, not necessarily build-env; inspect mounts instead of
+assuming it. Do not create another container or reset Android SDK/ADB keys.
+WebKit emulation is not physical iPhone/Home Screen certification.
+
+WEBKIT-002 also prepares a local Pulse null sink and GL plugins for actual
+decoded-media tests, not just browser launch. Before later playback sessions,
+run `bash /workspace/release-manifest/scripts/prepare-headless-audio.sh`.
+It does not expose a TCP audio server or prove audible/receiver output.
+
+Stock-first runtime update2026-11-09: runtime-stage/images/test/all default to
+the official pinned stock9.2.17 binaries on Ubuntu26/Java11. No Vibe Core build
+or seeded XMLTV/MCP/FFmpeg add-on is required. SageTV's plugin manager owns
+application extensions. Separate stock tags/appdata prevent implicit migration.
+Set SAGETV_CORE_FLAVOR=vibe explicitly for the historical composition described
+below. Source modernization/upstream review is independent of this binary lane.
+
 This repository is the single build, test, runtime-validation, and local-release
 interface for OpenSageTV Vibe. One Ubuntu 26.04/OpenJDK 11 development image and
 one reusable container build all supported component artifacts, construct the

@@ -130,3 +130,6 @@ done
 grep -Fq 'opensagetv-vibe-sagemc-Plugin:install)' "$build_env/scripts/component-dev.sh"
 grep -Fq 'scripts/install_development.py' "$build_env/scripts/component-dev.sh"
 echo 'PASS: SageMC plugin rename refreshes native mounts and uses bounded dev installation'
+
+python3 -B "$build_env/tests/test_stock_workflow.py"
+echo 'PASS: stock runtime staging, validation and exports stay separate from legacy Vibe components'

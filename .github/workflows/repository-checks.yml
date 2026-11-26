@@ -32,6 +32,7 @@ jobs:
           bash -n opensagetv-vibe-dev.sh checkout-all.sh dev.sh update.sh
           find scripts tests -type f -name '*.sh' -print0 | xargs -0 -r bash -n
           python3 -m py_compile scripts/*.py
+          python3 -B tests/test_stock_workflow.py
           git diff --check
           test ! -e output
           if find artifacts -mindepth 1 -type f ! -path 'artifacts/downloads/.gitkeep' -print -quit 2>/dev/null | grep -q .; then

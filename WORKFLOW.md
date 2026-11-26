@@ -1,23 +1,52 @@
 # Common project workflow
 
+## Optional WebKit engine setup
+
+For actual headless playback, run `scripts/prepare-headless-audio.sh` inside
+the same DEV container before launching WebKit. Optional setup installs Pulse
+and GStreamer GL; readiness reuses the existing Unix-only user daemon/null sink
+without resetting devices, ADB or another service. Never dump `pactl info`
+into evidence (it includes a cookie fingerprint). A null sink is not acoustic
+proof. Keep the tested video visibly inside the viewport: the WEB104 appended
+offscreen element still failed after backend readiness; actual fixed/full-page
+video passes with unchanged production assets and encoder.
+
+For affected Web Client mobile/PWA checks, run
+`docker exec opensagetv-vibe-dev bash /workspace/release-manifest/scripts/setup-webkit.sh`.
+Use its pinned web-python for the browser tests and
+`CHROMIUM_PATH=/usr/local/bin/vibe-chromium` for Chromium. The mounted build-env
+source is `/workspace/release-manifest`; `/project` depends on the invoking
+component. No host SDK, new container, ADB reset or SageTV runtime change.
+The helper is idempotent and fails if installation or engine launch fails;
+never substitute a skipped WebKit result for an actual iPhone pass.
+
+## Stock runtime is the default
+
+Runtime stage/build/test/release commands default to `SAGETV_CORE_FLAVOR=stock`:
+pinned official binaries, separate stock image tags, clean separate appdata,
+and add-ons only through SageTV's plugin manager. No Core source build or
+XMLTV/MCP output is needed for that runtime lane. OS/Java/GPU packages remain
+image-owned. `SAGETV_CORE_FLAVOR=vibe` explicitly retains the legacy comparison
+lane; component-copy updates and tests are refused for stock. A successful
+runtime image build does not prove plugin catalog availability or GPU playback.
+
 ## Task fix and server-boundary policy
 
 Apply this policy to every task workflow, including dependency fixes across
 Vibe repositories. Fix and test necessary plugins and update the test-server
 plugin without asking again solely for repository-boundary approval.
 
-Prefer the Android client, then a stock-compatible plugin. Change non-stock
-`.232` Core only for a proven production defect that neither can correct;
-document the API gap and alternatives, keep optional negotiation and safe
-stock/older-client fallback, and run affected compatibility tests. Never patch
-Core merely to simplify testing.
+Prefer client fixes, then the owning stock-compatible plugin. `.232` is stock
+too: preserve Sage.jar, bundled Core natives and stock FFmpeg. Missing interfaces
+use supported plugin/container options or remain documented unavailable, never
+a Core-patching fallback. Keep optional negotiation and older-client fallback.
 
 Stock `.175` installation changes are limited to plugin installation/update.
 Do not modify its stock Sage.jar, stock FFmpeg, Core binaries, or server
 installation/configuration files. Preserve user settings, recordings and
 unrelated clients; reversible supported SageTV playback APIs remain allowed.
 
-Non-stock `.232` restarts are authorized for task updates without asking
+Stock `.232` restarts are authorized for task updates without asking
 again; coordinate them with active test guards and preserve data/settings.
   Always ask the user before restarting stock `.175`, even when it appears idle,
   unless an explicit user-granted bounded restart window is active. Record

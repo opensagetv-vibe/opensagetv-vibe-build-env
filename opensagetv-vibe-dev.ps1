@@ -17,6 +17,7 @@ if ($projectsId -match '^([A-Za-z]):/(.*)$') {
   $projectsId = $Matches[1].ToLowerInvariant() + ':/' + $Matches[2]
 }
 $forwardedEnvironment = @(
+  'SAGETV_CORE_FLAVOR',
   'OPENDCT_TEST_HOST',
   'OPENDCT_TEST_PORT',
   'OPENDCT_TEST_ENCODER',
