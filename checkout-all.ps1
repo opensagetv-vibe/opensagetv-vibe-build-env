@@ -10,8 +10,6 @@ $buildEnv = Split-Path -Parent $MyInvocation.MyCommand.Path
 $workspace = Split-Path -Parent $buildEnv
 $repositories = [ordered]@{
   'opensagetv-vibe-build-env' = 'ubuntu26-modern-build'
-  'opensagetv-vibe-core' = 'ubuntu26-modern-build'
-  'opensagetv-vibe-container' = 'ubuntu26-modern-build'
   'opensagetv-vibe-ffmpeg-mim' = 'ubuntu26-modern-build'
   'opensagetv-vibe-FFmpeg-Plugin' = 'main'
   'opensagetv-vibe-core-MCP-Plugin' = 'main'
@@ -20,12 +18,11 @@ $repositories = [ordered]@{
   'opensagetv-vibe-logo' = 'main'
   'opensagetv-vibe-android-client' = 'main'
   'opensagetv-vibe-sagemc-Plugin' = 'main'
-  'opensagetv-vibe-archive' = 'main'
+  'opensagetv-vibe-client-extension-Plugin' = 'main'
+  'opensagetv-vibe-WebClient-Plugin' = 'main'
 }
 $manifestNames = @{
   'opensagetv-vibe-build-env' = 'build_env'
-  'opensagetv-vibe-core' = 'core'
-  'opensagetv-vibe-container' = 'container'
   'opensagetv-vibe-ffmpeg-mim' = 'ffmpeg_mim'
   'opensagetv-vibe-FFmpeg-Plugin' = 'ffmpeg_plugin'
   'opensagetv-vibe-core-MCP-Plugin' = 'core_mcp'
@@ -53,7 +50,6 @@ function Invoke-Git([string[]]$Arguments) {
 }
 
 foreach ($repository in $repositories.Keys) {
-  if ($SkipArchive -and $repository -eq 'opensagetv-vibe-archive') { continue }
 
   $branch = $repositories[$repository]
   $target = Join-Path $workspace $repository

@@ -9,7 +9,7 @@ $version=(Select-String -LiteralPath $metadata -Pattern '^VERSION=(.+)$').Matche
 if(-not $version){throw 'release.properties has no VERSION'}
 $packageMatch=Select-String -LiteralPath $metadata -Pattern '^PACKAGE_ID=(.+)$'
 $packageId=if($packageMatch){$packageMatch.Matches.Groups[1].Value}else{$project}
-$out=Join-Path $root 'artifacts\downloads'
+$out=Join-Path $root "../../workspace/$project/output/downloads"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $deleted=@(& git -C $root diff --name-only --diff-filter=D HEAD)
 if($LASTEXITCODE){throw 'git deleted-file inventory failed'}
@@ -26,7 +26,7 @@ try {
   $tracked=@(& git -C $root ls-files --cached --others --exclude-standard)
   if($LASTEXITCODE){throw 'git ls-files failed'}
   $existing=@($tracked | Where-Object {$_ -and (Test-Path -LiteralPath (Join-Path $root $_) -PathType Leaf)})
-  $required=@('README.md','CHANGELOG.md','HANDOFF.md','TASKS.md','AGENTS.md','WORKFLOW.md','release.properties','release-deletions.lst','dev.sh','dev.cmd','dev.ps1','update.sh','update.cmd','update.ps1','create_ai_handoff_zip.cmd','create_workspace_handoff_zip.cmd','install_workspace_handoff_zip.cmd','artifacts/downloads/.gitkeep')
+  $required=@('README.md','CHANGELOG.md','HANDOFF.md','TASKS.md','AGENTS.md','WORKFLOW.md','workspace.py','release.properties','release-deletions.lst','dev.sh','dev.cmd','dev.ps1','update.sh','update.cmd','update.ps1','create_ai_handoff_zip.cmd','create_workspace_handoff_zip.cmd','install_workspace_handoff_zip.cmd')
   $changed=@(& git -C $root diff --name-only --diff-filter=ACMRTUXB HEAD)
   $untracked=@(& git -C $root ls-files --others --exclude-standard)
   $packageFiles=@($changed+$untracked+$required | Sort-Object -Unique | Where-Object {Test-Path -LiteralPath (Join-Path $root $_) -PathType Leaf})

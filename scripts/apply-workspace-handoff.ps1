@@ -16,7 +16,6 @@ function Convert-ToWslPath([string]$Path){
 }
 $order=@(
   'opensagetv-vibe-build-env',
-  'opensagetv-vibe-core',
   'opensagetv-vibe-ffmpeg-mim',
   'opensagetv-vibe-FFmpeg-Plugin',
   'opensagetv-vibe-core-MCP-Plugin',
@@ -25,8 +24,8 @@ $order=@(
   'opensagetv-vibe-logo',
   'opensagetv-vibe-android-client',
   'opensagetv-vibe-sagemc-Plugin',
-  'opensagetv-vibe-container',
-  'opensagetv-vibe-archive'
+  'opensagetv-vibe-client-extension-Plugin',
+  'opensagetv-vibe-WebClient-Plugin'
 )
 $linuxTool=Convert-ToWslPath $tool
 foreach($repo in $order){

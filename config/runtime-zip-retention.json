@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "project": "opensagetv-vibe-ffmpeg-mim",
+  "pinnedVersions": {
+    "0.4.16": "Previous published baseline; retain until explicitly superseded as rollback.",
+    "0.4.33": "Native Intel185 installed rollback baseline for active STOCK-019.",
+    "0.4.34": "Preserve existing native AMD qualification rollback pending deployment-reference review.",
+    "0.4.35": "Preserve existing native AMD qualification rollback pending deployment-reference review.",
+    "0.4.36": "Preserve existing WSL AMD qualification rollback pending deployment-reference review.",
+    "0.4.37": "Preserve existing native AMD qualification rollback pending deployment-reference review.",
+    "0.4.38": "Preserve existing WSL AMD qualification rollback pending deployment-reference review."
+  }
+}

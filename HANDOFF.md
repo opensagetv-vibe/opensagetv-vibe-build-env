@@ -1,5 +1,52 @@
 # OpenSageTV Vibe build-environment handoff
 
+## Current local storage
+
+The host-folder follow-up uses DEV v8 with14 exact-project data binds and no
+parent `/workspace` bind. Container source aliases no longer need empty host
+folders. Both launchers implement the same layout, preserving image/cache/key
+identities; only the idle local development container is recreated.
+
+Run this project's `python workspace.py` from any directory to recreate
+`../../workspace/opensagetv-vibe-build-env/tmp`, `output` and `persistent`.
+Build/test/run entrypoints use these external folders; source stays here.
+`tmp` holds caches/staging/active captures; `output` holds packages, fixtures
+and compact results; `persistent` holds local settings, credentials and keys.
+Do not delete the whole workspace without backing up persistent data and
+private email. Missing folders are recreated; missing unique contents are not.
+Retire obsolete owned data to `workspace/_deleteme/opensagetv-vibe-build-env/` with its
+original relative path. Never empty it automatically. Emails belong only in
+`workspace/_EMAIL/` and never in Git/packages. Older artifact paths below are
+historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
+for the hash-verified relocation map. Shared scripts now live in
+`projects/shared/scripts/`, but this project's initializer is self-contained.
+
+## Stock-only cleanup and central raw storage (2026-12-09)
+
+Raw captures/logs formerly under this project now resolve through workspace
+`artifacts/results/STOCK-CLEANUP-001/CAPTURE_RELOCATIONS.jsonl` plus `PROJECT_FIRST_RELOCATIONS.jsonl`, or exact
+retirement receipts. Ongoing evidence is under workspace
+`artifacts/opensagetv-vibe-build-env/active/`; retired data is in root `deleteme/`.
+Written task/results retain their original build, device, settings and scope;
+relocation does not establish a new PASS. Source/settings/current interfaces
+and canonical fixtures remain. Follow workspace `artifacts/README.md` and use
+`scripts/workspace-artifacts.py`; older project-local capture paths below are
+historical. Mesa/WSL investigations remain paused; no publication in cleanup.
+
+
+## Current stock-only cleanup (2026-12-09)
+
+STOCK-CLEANUP-001 retires Core/archive/legacy runtime and USBIP; no future Core
+refactoring. Current mounts use stock GPU project plus pinned read-only API/STV
+references, not a Core checkout. Custom builds/bundled release/copy installation
+and blanket clean fail explicitly. Independent plugin/client workflows remain.
+Windows/Linux ZIP post-success retirement keeps current/prior/registered pins,
+refuses corrupt/partial/unknown/tracked/reparse/collision targets and journals
+recoverable moves.8 Linux retirement tests,3 stock orchestration,4 layout and
+actual stock STVI/SageMC graph gates pass. The portable handoff test now expects
+eleven active component packages. Root cleanup receipts own exact movements;
+no source publication, registry push, OS experiment or Mesa resume is implied.
+
 ## Current2026-11-26 - coordinated publication pilot
 
 User authorizes related source/plugin publication. Local stock workflow3tests

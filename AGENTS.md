@@ -80,3 +80,22 @@ and enough source/parent context to understand the result. Never delete
 completion history. Active task sections must contain unchecked work only;
 checked boxes may appear only inside the checklist change ledger. Regenerate
 the project manifest when the repository tracks one.
+
+## External working storage (user 2026-12-09; supersedes older artifact paths)
+
+This repository contains source, documentation and maintained assets only.
+Run this project's `python workspace.py` to recreate its own missing folders;
+no shared initializer is required. Build/test/run entrypoints must initialize
+these paths before writing. Native layout: `../../workspace/opensagetv-vibe-build-env/`:
+
+- `tmp/`: caches, staging, build intermediates and active task captures.
+- `output/`: builds, release packages, fixtures and compact test results.
+- `persistent/`: local settings, credentials, pairing/signing keys and databases.
+
+Never regenerate missing secrets silently or treat the whole workspace as trash.
+Use `workspace/_deleteme/opensagetv-vibe-build-env/<original-relative-path>` for recoverable
+retirement after verifying ownership/closure; never empty it automatically.
+Private correspondence belongs only in `workspace/_EMAIL`, never in this repo,
+Git, build contexts or release packages. No host junctions back into projects.
+If an AI receives setup information again, restore it to `persistent/`, not to
+source folders, and never log the values. Keep open-failure evidence until closed.

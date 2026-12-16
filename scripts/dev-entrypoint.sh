@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 cmd="${1:-help}"
 shift || true
-core=/work/sagetv
+core=/workspace/stock-reference # Read-only upstream test inputs; not a Core build.
 fm=/project
 ffmpeg_plugin=/workspace/ffmpeg-plugin
 core_mcp=/workspace/core-mcp-plugin
@@ -16,12 +16,27 @@ logo=/workspace/logo
 android=/workspace/android-client
 sagemc=/workspace/sagemc
 manifest=/workspace/release-manifest
+cache_owner=opensagetv-vibe-build-env
+case "$cmd" in
+  web-client-*) cache_owner=opensagetv-vibe-WebClient-Plugin ;;
+  android-*) cache_owner=opensagetv-vibe-android-client ;;
+  ffmpeg-plugin-*) cache_owner=opensagetv-vibe-FFmpeg-Plugin ;;
+  ffmpeg-*|test-mim) cache_owner=opensagetv-vibe-ffmpeg-mim ;;
+  core-mcp-*) cache_owner=opensagetv-vibe-core-MCP-Plugin ;;
+  client-extension-*) cache_owner=opensagetv-vibe-client-extension-Plugin ;;
+  tmdb-*) cache_owner=opensagetv-vibe-tmdb-Plugin ;;
+  xmltv) cache_owner=opensagetv-vibe-Xmltv-Plugin ;;
+  sagemc-*) cache_owner=opensagetv-vibe-sagemc-Plugin ;;
+  logo-*) cache_owner=opensagetv-vibe-logo ;;
+esac
+export PYTHONPYCACHEPREFIX="/workspace/$cache_owner/tmp/pycache"
+export PYTHONDONTWRITEBYTECODE=1
 export SAGETV_CORE_FLAVOR="${SAGETV_CORE_FLAVOR:-stock}"
-case "$SAGETV_CORE_FLAVOR" in stock|vibe) ;; *) echo 'SAGETV_CORE_FLAVOR must be stock or vibe' >&2; exit 2 ;; esac
-runtime_suffix=''
-[[ "$SAGETV_CORE_FLAVOR" != stock ]] || runtime_suffix='-stock'
-production_image="${OPENSAGETV_VIBE_SERVER_IMAGE:-ghcr.io/opensagetv-vibe/opensagetv-vibe-server:u26-gpu-j11$runtime_suffix}"
-debug_image="${OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE:-ghcr.io/opensagetv-vibe/opensagetv-vibe-server:u26-gpu-j11$runtime_suffix-debug}"
+[[ "$SAGETV_CORE_FLAVOR" == stock ]] || { echo 'Only stock SageTV is supported; custom Core is retired' >&2; exit 2; }
+production_image="${OPENSAGETV_VIBE_SERVER_IMAGE:-sagetvopen/sagetv-server-java11-gpu:latest}"
+debug_image="${OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE:-sagetvopen/sagetv-server-java11-gpu:debug}"
+export SAGETV_STOCK_STV="$core/stvs/SageTV7/SageTV7.xml"
+export SAGETV_COMPILE_JAR="$ffmpeg_plugin/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar"
 
 validate_environment() {
   grep -q '^VERSION_ID="26.04"$' /etc/os-release
@@ -34,7 +49,7 @@ validate_environment() {
     test -s "/opt/sagetv/targets/$key/env.sh"
   done
   test -s /opt/sagetv/src/ffmpeg/configure
-  test -d "$container/modern"
+  test -f "$container/sagetv-server-java11-gpu/Dockerfile"
   test -x /opt/java/jdk17/bin/java
   test -x /opt/java/jdk8/bin/java
   test -x /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager
@@ -76,16 +91,17 @@ android_environment() {
     JAVA_HOME=/opt/java/jdk17 \
     JDK_HOME=/opt/java/jdk17 \
     GRADLE_USER_HOME=/work/.gradle/android \
-    ANDROID_USER_HOME="$android/adb" \
-    ADB_VENDOR_KEYS="$android/adb/adbkey" \
+    ANDROID_USER_HOME="$android/../../workspace/opensagetv-vibe-android-client/persistent/adb" \
+    ADB_VENDOR_KEYS="$android/../../workspace/opensagetv-vibe-android-client/persistent/adb/adbkey" \
     SAGETV_WORKSPACE="$android" \
     SAGETV_DEV_SOURCE="$android/source/dev" \
     SAGETV_EXISTING_SOURCE="$android/source/existing" \
-    SAGETV_MCP_CONFIG="$android/config/firetv.toml" \
-    SAGETV_ARTIFACT_DIR="$android/artifacts/firetv" \
+    SAGETV_MCP_CONFIG="$android/../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml" \
+    SAGETV_ARTIFACT_DIR="/workspace/opensagetv-vibe-android-client/tmp/active/legacy-captures" \
     OPENSAGETV_VIBE_BUILD_ENV_ROOT="$manifest" \
     PYTHONPATH="$android/mcp/src" \
     PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPYCACHEPREFIX="$android/../../workspace/opensagetv-vibe-android-client/tmp/pycache" \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/java/jdk17/bin:/opt/opensagetv-vibe/android-python/bin:$PATH" \
     "$@"
@@ -140,20 +156,20 @@ android_info() {
 }
 
 run_android_suite() {
-  mkdir -p "$manifest/output/test-results"
+  mkdir -p "$manifest/../../workspace/opensagetv-vibe-build-env/output/test-results"
   {
     android_prepare
     android_command test
     android_command validate
     android_command build
     android_command bundle
-    test -s "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apk"
-    test -s "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apk.sha256"
-    test -s "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.aab"
-    test -s "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apks"
-    test -s "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-release-candidate.aab"
+    test -s "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apk"
+    test -s "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apk.sha256"
+    test -s "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.aab"
+    test -s "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apks"
+    test -s "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-release-candidate.aab"
     echo 'ANDROID CLIENT SUITE PASSED'
-  } | tee "$manifest/output/test-results/android-client.log"
+  } | tee "$manifest/../../workspace/opensagetv-vibe-build-env/output/test-results/android-client.log"
 }
 
 android_clean() {
@@ -161,14 +177,14 @@ android_clean() {
     android_environment bash -c "cd '$android/source/dev' && ./gradlew --no-daemon clean"
   fi
   rm -f \
-    "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apk" \
-    "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apk.sha256" \
-    "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.aab" \
-    "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.aab.sha256" \
-    "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apks" \
-    "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apks.sha256" \
-    "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-release-candidate.aab" \
-    "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-release-candidate.aab.sha256"
+    "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apk" \
+    "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apk.sha256" \
+    "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.aab" \
+    "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.aab.sha256" \
+    "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apks" \
+    "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apks.sha256" \
+    "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-release-candidate.aab" \
+    "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-release-candidate.aab.sha256"
 }
 
 ffmpeg_target() {
@@ -185,13 +201,13 @@ ffmpeg_target() {
 
 run_mim_suite() {
   cd "$fm"
-  mkdir -p output/test-results
+  mkdir -p "$fm/../../workspace/opensagetv-vibe-ffmpeg-mim/output/test-results"
   {
     bash code/mim/tests/run_init_tests.sh
     bash code/mim/tests/run_mim_tests.sh
     python3 code/mim/tests/run_plugin_runtime_tests.py
     bash code/mim/tests/run_media_tests.sh
-  } | tee output/test-results/non-android-suite.log
+  } | tee "$fm/../../workspace/opensagetv-vibe-ffmpeg-mim/output/test-results/non-android-suite.log"
 }
 
 package_mim_plugin_runtime() {
@@ -208,111 +224,42 @@ package_mim_plugin_runtime() {
 }
 
 runtime_stage() {
-  if [[ "$SAGETV_CORE_FLAVOR" == stock ]]; then
-    python3 "$container/scripts/stage-stock-core.py"
-    return
-  fi
-  env \
-    CORE_PACKAGE="$core/output/packages/sagetv-server-x86_64.tar.gz" \
-    XMLTV_OUTPUT="$xmltv/output" \
-    CORE_MCP_OUTPUT="$core_mcp/output" \
-    CORE_MCP_SOURCE="$core_mcp" \
-    bash "$container/stage-artifacts.sh"
+  python3 "$container/scripts/stage-stock-core.py"
+  python3 "$manifest/scripts/prepare-stock-references.py"
 }
 
 runtime_images() {
-  env \
-    SKIP_ARTIFACT_STAGE=true \
-    CORE_SOURCE="$core" XMLTV_SOURCE="$xmltv" CORE_MCP_SOURCE="$core_mcp" \
-    OPENSAGETV_VIBE_SERVER_IMAGE="$production_image" \
-    OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE="$debug_image" \
-    bash "$container/build.sh"
+  python3 "$container/buildJava11Gpu.py" build --target production --image "$production_image"
 }
 
 runtime_image_status() {
-  local expected installed installed_debug
-  expected="$(bash "$container/scripts/runtime-environment-fingerprint.sh")"
-  installed="$(docker image inspect "$production_image" \
-    --format '{{index .Config.Labels "org.opensagetv.vibe.runtime-environment.fingerprint"}}' 2>/dev/null || true)"
-  installed_debug="$(docker image inspect "$debug_image" \
-    --format '{{index .Config.Labels "org.opensagetv.vibe.runtime-environment.fingerprint"}}' 2>/dev/null || true)"
-  echo "expected_runtime_environment_fingerprint=$expected"
-  echo "installed_runtime_environment_fingerprint=${installed:-missing}"
-  echo "installed_debug_runtime_environment_fingerprint=${installed_debug:-missing}"
-  if [[ "$expected" == "$installed" && "$expected" == "$installed_debug" ]]; then
-    echo 'runtime_image_rebuild_needed=false'
-  else
-    echo 'runtime_image_rebuild_needed=true'
-  fi
+  docker image inspect "$production_image" --format 'image={{.Id}} source={{index .Config.Labels "org.opencontainers.image.source"}} stock={{index .Config.Labels "org.sagetv.core.flavor"}}'
+  echo 'Rebuild only for Docker/system-library changes, not client/plugin updates.'
 }
 
 runtime_test() {
-  if [[ "$SAGETV_CORE_FLAVOR" == stock ]]; then
-    env OPENSAGETV_VIBE_SERVER_IMAGE="$production_image" \
-      bash "$container/tests/stock-runtime-validation.sh"
-    return
-  fi
-  mkdir -p "$manifest/output/test-results"
-  env \
-    CORE_SOURCE="$core" \
-    XMLTV_SOURCE="$xmltv" \
-    CORE_MCP_SOURCE="$core_mcp" \
-    OPENDCT_STATUS_FILE="$manifest/output/test-results/opendct-live.status" \
-    OPENSAGETV_VIBE_SERVER_IMAGE="$production_image" \
-    OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE="$debug_image" \
-    bash "$container/tests/runtime-validation.sh" | tee "$manifest/output/test-results/runtime-validation.log"
+  mkdir -p "$manifest/../../workspace/opensagetv-vibe-build-env/output/test-results"
+  python3 "$container/sagetv-server-java11-gpu/tests/runtime.py" --image "$production_image" \
+    --runner-container "${HOSTNAME:?}" --output "$manifest/../../workspace/opensagetv-vibe-build-env/output/test-results/stock-runtime-$(date -u +%Y%m%dT%H%M%S)-$$.json"
 }
 
 runtime_update_package() {
-  local component="${1:?component required: core, xmltv, tmdb, or comskip}"
-  env CORE_SOURCE="$core" XMLTV_SOURCE="$xmltv" TMDB_SOURCE="$tmdb" \
-    bash "$container/scripts/create-component-update.sh" \
-      "$component" "$container/output/component-updates"
+  echo 'Component-copy installation is retired. Use SageTV plugin manager.' >&2
+  return 2
 }
 
 runtime_update_test() {
-  [[ "$SAGETV_CORE_FLAVOR" == vibe ]] || {
-    echo 'Stock runtime uses SageTV plugin manager, not legacy component tests' >&2; return 2;
-  }
-  local component="${1:-all}"
-  if [[ "$component" == all ]]; then
-    for item in core xmltv tmdb comskip; do
-      env CORE_SOURCE="$core" XMLTV_SOURCE="$xmltv" TMDB_SOURCE="$tmdb" \
-        bash "$container/scripts/test-component.sh" "$item"
-    done
-    env CORE_SOURCE="$core" XMLTV_SOURCE="$xmltv" TMDB_SOURCE="$tmdb" \
-      bash "$container/tests/component-update-selftest.sh"
-  else
-    env CORE_SOURCE="$core" XMLTV_SOURCE="$xmltv" TMDB_SOURCE="$tmdb" \
-      bash "$container/scripts/test-component.sh" "$component"
-    if [[ "$component" == tmdb ]]; then
-      env CORE_SOURCE="$core" XMLTV_SOURCE="$xmltv" TMDB_SOURCE="$tmdb" \
-        bash "$container/tests/component-update-selftest.sh" "$component"
-    fi
-  fi
+  runtime_update_package
 }
 
 release_package() {
-  if [[ "$SAGETV_CORE_FLAVOR" == stock ]]; then
-    env OPENSAGETV_VIBE_SERVER_IMAGE="$production_image" \
-      OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE="$debug_image" \
-      STOCK_SBOM_SCRIPT="$manifest/scripts/generate-sbom.py" \
-      bash "$container/scripts/export-stock-runtime.sh"
-    return
-  fi
-  env \
-    CORE_SOURCE="$core" MIM_SOURCE="$fm" FFMPEG_PLUGIN_SOURCE="$ffmpeg_plugin" \
-    CORE_MCP_SOURCE="$core_mcp" XMLTV_SOURCE="$xmltv" TMDB_SOURCE="$tmdb" \
-    CONTAINER_SOURCE="$container" LOGO_SOURCE="$logo" ANDROID_SOURCE="$android" \
-    SAGEMC_SOURCE="$sagemc" \
-    OPENSAGETV_VIBE_SERVER_IMAGE="$production_image" \
-    OPENSAGETV_VIBE_SERVER_DEBUG_IMAGE="$debug_image" \
-    bash "$manifest/scripts/package-release.sh"
+  echo 'The custom-Core bundle is retired. Clients/plugins release independently; upstream maintains GPU Docker publication.' >&2
+  return 2
 }
 
 declare -a report_rows=()
 current_stage=""
-report="$manifest/output/BUILD_REPORT.md"
+report="$manifest/../../workspace/opensagetv-vibe-build-env/output/BUILD_REPORT.md"
 
 add_result() {
   report_rows+=("$1|$2")
@@ -320,10 +267,10 @@ add_result() {
 
 write_report() {
   local status="$1" rc="${2:-0}" release_path="not assembled" opendct="not run" android_apk="not built"
-  [[ ! -s "$manifest/output/RELEASE_PATH" ]] || release_path="$(cat "$manifest/output/RELEASE_PATH")"
-  [[ ! -s "$manifest/output/test-results/opendct-live.status" ]] || opendct="$(cat "$manifest/output/test-results/opendct-live.status")"
-  if [[ -s "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apk" ]]; then
-    android_apk="$(sha256sum "$android/artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apk" | cut -d' ' -f1)"
+  [[ ! -s "$manifest/../../workspace/opensagetv-vibe-build-env/output/RELEASE_PATH" ]] || release_path="$(cat "$manifest/../../workspace/opensagetv-vibe-build-env/output/RELEASE_PATH")"
+  [[ ! -s "$manifest/../../workspace/opensagetv-vibe-build-env/output/test-results/opendct-live.status" ]] || opendct="$(cat "$manifest/../../workspace/opensagetv-vibe-build-env/output/test-results/opendct-live.status")"
+  if [[ -s "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apk" ]]; then
+    android_apk="$(sha256sum "/workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apk" | cut -d' ' -f1)"
   fi
   {
     echo '# OpenSageTV Vibe unified build report'
@@ -379,7 +326,6 @@ run_runtime_all() {
   runtime_stage
   runtime_images
   runtime_test
-  release_package
 }
 
 configure_safe_directories() {
@@ -393,9 +339,12 @@ configure_safe_directories() {
 }
 
 configure_safe_directories
+if [[ "$cmd" != help && "$cmd" != shell && "$cmd" != core && "$cmd" != clean && "$cmd" != release && "$cmd" != runtime-update-* ]]; then
+  python3 "$manifest/scripts/prepare-stock-references.py"
+fi
 
 case "$cmd" in
-  core) cd "$core"; exec bash tests/linux-modern/all.sh "$@" ;;
+  core) echo 'Custom Core builds are retired; use official SageTV.' >&2; exit 2 ;;
   ffmpeg-linux) ffmpeg_target linux-x64 linux64 ;;
   ffmpeg-windows) ffmpeg_target windows-x64 win64 ;;
   ffmpeg-info)
@@ -448,20 +397,20 @@ case "$cmd" in
     ;;
   core-mcp-test)
     cd "$core_mcp"
-    exec env SAGETV_JAR="$ffmpeg_plugin/.deps/stock/Sage.jar" python3 scripts/project.py test
+    exec env SAGETV_JAR="$ffmpeg_plugin/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar" python3 scripts/project.py test
     ;;
   core-mcp-validate) cd "$core_mcp"; exec python3 scripts/project.py validate ;;
   core-mcp-build)
     cd "$core_mcp"
-    exec env SAGETV_JAR="$ffmpeg_plugin/.deps/stock/Sage.jar" python3 scripts/project.py package
+    exec env SAGETV_JAR="$ffmpeg_plugin/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar" python3 scripts/project.py package
     ;;
   core-mcp-all)
     cd "$core_mcp"
-    exec env SAGETV_JAR="$ffmpeg_plugin/.deps/stock/Sage.jar" python3 scripts/project.py all
+    exec env SAGETV_JAR="$ffmpeg_plugin/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar" python3 scripts/project.py all
     ;;
   client-extension-test)
     cd "$client_extension"
-    exec env SAGETV_JAR="$ffmpeg_plugin/.deps/stock/Sage.jar" bash scripts/test.sh
+    exec env SAGETV_JAR="$ffmpeg_plugin/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar" bash scripts/test.sh
     ;;
   client-extension-validate)
     cd "$client_extension"
@@ -469,16 +418,16 @@ case "$cmd" in
     ;;
   client-extension-build)
     cd "$client_extension"
-    exec env SAGETV_JAR="$ffmpeg_plugin/.deps/stock/Sage.jar" bash scripts/build.sh
+    exec env SAGETV_JAR="$ffmpeg_plugin/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar" bash scripts/build.sh
     ;;
   client-extension-package)
     cd "$client_extension"
-    env SAGETV_JAR="$ffmpeg_plugin/.deps/stock/Sage.jar" bash scripts/build.sh
+    env SAGETV_JAR="$ffmpeg_plugin/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar" bash scripts/build.sh
     exec python3 scripts/package.py
     ;;
   client-extension-all)
     cd "$client_extension"
-    env SAGETV_JAR="$ffmpeg_plugin/.deps/stock/Sage.jar" bash scripts/test.sh
+    env SAGETV_JAR="$ffmpeg_plugin/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar" bash scripts/test.sh
     bash scripts/validate.sh
     python3 scripts/package.py
     echo 'PASS: Vibe Client Extension affected build and source gates'
@@ -546,23 +495,21 @@ case "$cmd" in
   release) release_package ;;
   runtime-all) run_runtime_all ;;
   clean)
-    cd "$core"; bash tests/linux-modern/clean.sh
-    android_clean
-    rm -rf "$fm/output" "$ffmpeg_plugin/build" "$ffmpeg_plugin/output" "$core_mcp/build" "$core_mcp/dist" "$core_mcp/output" "$web_client/build" "$web_client/dist/SageTVWebPlayer.war" "$web_client/dist/local-install/SageTVPluginsDev.d"/*.zip "$manifest/output" "$xmltv/build" "$xmltv/output" "$tmdb/output" "$container/artifacts" "$logo/generated" "$sagemc/output"
-    echo 'Build outputs cleaned; reusable container, cache, and release images retained'
+    echo 'Blanket deletion is retired. Use guarded retirement; preserve active evidence and rollback.' >&2
+    exit 2
     ;;
   all)
-    mkdir -p "$manifest/output/test-results"
-    rm -f "$report" "$manifest/output/CORE_BUILD_REPORT.md" "$manifest/output/RELEASE_PATH"
+    mkdir -p "$manifest/../../workspace/opensagetv-vibe-build-env/output/test-results"
+    rm -f "$report" "$manifest/../../workspace/opensagetv-vibe-build-env/output/CORE_BUILD_REPORT.md" "$manifest/../../workspace/opensagetv-vibe-build-env/output/RELEASE_PATH"
     trap 'handle_error $?' ERR
     run_stage 'Unified environment validation' validate_environment
-    run_stage 'SageTV Core clean build, native tests, and package' bash -c "cd '$core' && bash tests/linux-modern/all.sh"
+    run_stage 'Official stock compatibility reference verification' runtime_stage
     run_stage 'FFmpeg/MIM Linux x64 build' ffmpeg_target linux-x64 linux64
     run_stage 'FFmpeg/MIM Windows x64 build' ffmpeg_target windows-x64 win64
     run_stage 'MIM lifecycle and media-integrity tests' run_mim_suite
     run_stage 'MIM SageTV plugin runtime packages' package_mim_plugin_runtime
     run_stage 'Stock-server FFmpeg Standard plugin and STVi' bash -c "cd '$ffmpeg_plugin' && bash scripts/test.sh && bash scripts/validate.sh && MIM_REPO_ROOT='$fm' bash scripts/package-dev.sh"
-    run_stage 'Stock-server Core MCP Standard plugin' bash -c "cd '$core_mcp' && SAGETV_JAR='$ffmpeg_plugin/.deps/stock/Sage.jar' python3 scripts/project.py all"
+    run_stage 'Stock-server Core MCP Standard plugin' bash -c "cd '$core_mcp' && SAGETV_JAR='$ffmpeg_plugin/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar' python3 scripts/project.py all"
     run_stage 'Stock-server Web Client plugin' bash -c "cd '$web_client' && bash scripts/build-local.sh && python3 scripts/package-local-plugin.py && PATH='/opt/opensagetv-vibe/web-python/bin:$PATH' CHROMIUM_PATH=/usr/local/bin/vibe-chromium TEST_FFMPEG=/usr/bin/ffmpeg RUN_BROWSER_TESTS=1 bash scripts/validate.sh"
     run_stage 'XMLTV compile, regression tests, and package' bash -c "cd '$xmltv' && bash scripts/build.sh"
     run_stage 'Reusable TMDB service compile, cache/HTTP tests, and package' bash -c "cd '$tmdb' && bash scripts/build.sh"
@@ -574,8 +521,7 @@ case "$cmd" in
     run_stage 'Runtime artifact staging and integrity' runtime_stage
     run_stage 'Production and debug runtime image builds' runtime_images
     run_stage 'Clean runtime, restart soak, discovery, XMLTV, OpenDCT, and cleanup validation' runtime_test
-    run_stage 'Manifest, checksums, SPDX SBOMs, release bundle, and offline exports' release_package
-    cp "$core/output/BUILD_REPORT.md" "$manifest/output/CORE_BUILD_REPORT.md"
+    # Clients/plugins publish independently; no custom-Core or seeded bundle.
     write_report 'BUILD PASSED'
     trap - ERR
     echo 'BUILD PASSED'

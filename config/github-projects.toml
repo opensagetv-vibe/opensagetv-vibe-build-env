@@ -10,14 +10,6 @@ workflow = "Build environment repository checks"
 pilot = true
 
 [[projects]]
-name = "opensagetv-vibe-core"
-workflow = "Core repository checks"
-
-[[projects]]
-name = "opensagetv-vibe-container"
-workflow = "Repository checks"
-
-[[projects]]
 name = "opensagetv-vibe-logo"
 workflow = "Repository checks"
 
@@ -58,6 +50,6 @@ name = "opensagetv-vibe-client-extension-Plugin"
 workflow = "Repository checks"
 
 [[projects]]
-name = "opensagetv-vibe-archive"
+name = "sagetvopen-sagetv-server-java11-gpu"
 publish = false
-reason = "Local-only until archive publication and Git LFS policy are approved"
+reason = "Separate upstream stock-java11-gpu PR workflow; maintainer owns Docker Hub. Never push this checkout as a Vibe main repository."

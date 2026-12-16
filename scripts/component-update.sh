@@ -5,8 +5,15 @@ project_root="$(cd "${1:?project root required}" && pwd)"
 action="${2:-auto}"
 explicit_package="${3:-}"
 project="$(basename "$project_root")"
-downloads="$project_root/artifacts/downloads"
-state_dir="$project_root/artifacts/update_runner"
+if [[ -f "$project_root/workspace.py" ]]; then
+  python3 "$project_root/workspace.py" >/dev/null
+else
+  # Bootstrap an older checkout before applying a package containing its own
+  # initializer. Do not make old-client upgrades require a shared setup tool.
+  mkdir -p "$project_root/../../workspace/$project/"{tmp,output,persistent}
+fi
+downloads="$project_root/../../workspace/$project/output/downloads"
+state_dir="$project_root/../../workspace/$project/persistent/update-runner"
 state_file="$state_dir/state.env"
 mkdir -p "$downloads" "$state_dir"
 

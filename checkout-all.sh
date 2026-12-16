@@ -17,8 +17,6 @@ fi
 
 repositories=(
   opensagetv-vibe-build-env
-  opensagetv-vibe-core
-  opensagetv-vibe-container
   opensagetv-vibe-ffmpeg-mim
   opensagetv-vibe-FFmpeg-Plugin
   opensagetv-vibe-core-MCP-Plugin
@@ -27,14 +25,13 @@ repositories=(
   opensagetv-vibe-logo
   opensagetv-vibe-android-client
   opensagetv-vibe-sagemc-Plugin
-  opensagetv-vibe-archive
+  opensagetv-vibe-client-extension-Plugin
+  opensagetv-vibe-WebClient-Plugin
 )
 
 manifest_name() {
   case "$1" in
     opensagetv-vibe-build-env) echo build_env ;;
-    opensagetv-vibe-core) echo core ;;
-    opensagetv-vibe-container) echo container ;;
     opensagetv-vibe-ffmpeg-mim) echo ffmpeg_mim ;;
     opensagetv-vibe-FFmpeg-Plugin) echo ffmpeg_plugin ;;
     opensagetv-vibe-core-MCP-Plugin) echo core_mcp ;;
@@ -68,13 +65,9 @@ if [[ -n "$resolved_manifest" ]]; then
 fi
 
 for repository in "${repositories[@]}"; do
-  if [[ "$skip_archive" == true && "$repository" == opensagetv-vibe-archive ]]; then
-    continue
-  fi
-
   branch=ubuntu26-modern-build
   if [[ "$repository" == opensagetv-vibe-Xmltv-Plugin ]]; then branch=main; fi
-  if [[ "$repository" == opensagetv-vibe-archive || "$repository" == opensagetv-vibe-logo || "$repository" == opensagetv-vibe-android-client || "$repository" == opensagetv-vibe-sagemc-Plugin || "$repository" == opensagetv-vibe-tmdb-Plugin || "$repository" == opensagetv-vibe-FFmpeg-Plugin || "$repository" == opensagetv-vibe-core-MCP-Plugin ]]; then
+  if [[ "$repository" != opensagetv-vibe-build-env && "$repository" != opensagetv-vibe-ffmpeg-mim ]]; then
     branch=main
   fi
   target="$workspace/$repository"

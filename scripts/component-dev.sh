@@ -5,6 +5,7 @@ project_root="$(cd "${1:?project root required}" && pwd)"
 command="${2:-help}"
 shift 2 || true
 project="$(basename "$project_root")"
+python3 "$project_root/workspace.py" >/dev/null
 build_env="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 unified="$build_env/opensagetv-vibe-dev.sh"
 
@@ -49,21 +50,12 @@ if [[ "$project" == opensagetv-vibe-build-env ]]; then
 fi
 
 case "$project:$command" in
-  opensagetv-vibe-core:test) syntax_check ;;
-  opensagetv-vibe-core:validate)
-    test -x "$project_root/sagetv-dev.sh"
-    test -f "$project_root/tests/linux-modern/test-all.sh"
-    echo 'PASS: Core workflow layout'
-    ;;
-  opensagetv-vibe-core:build) exec "$unified" core "$@" ;;
-  opensagetv-vibe-core:install) artifact_only_install ;;
-
-  opensagetv-vibe-container:test) syntax_check ;;
-  opensagetv-vibe-container:validate) exec "$unified" runtime-stage "$@" ;;
-  opensagetv-vibe-container:build) exec "$unified" runtime-images "$@" ;;
-  opensagetv-vibe-container:install) exec "$unified" runtime-test "$@" ;;
-  opensagetv-vibe-container:package-update) exec "$unified" runtime-update-package "$@" ;;
-  opensagetv-vibe-container:test-update) exec "$unified" runtime-update-test "$@" ;;
+  sagetvopen-sagetv-server-java11-gpu:test) syntax_check ;;
+  sagetvopen-sagetv-server-java11-gpu:validate) exec "$unified" runtime-stage "$@" ;;
+  sagetvopen-sagetv-server-java11-gpu:build) exec "$unified" runtime-images "$@" ;;
+  sagetvopen-sagetv-server-java11-gpu:install) exec "$unified" runtime-test "$@" ;;
+  sagetvopen-sagetv-server-java11-gpu:package-update) exec "$unified" runtime-update-package "$@" ;;
+  sagetvopen-sagetv-server-java11-gpu:test-update) exec "$unified" runtime-update-test "$@" ;;
 
   opensagetv-vibe-ffmpeg-mim:test) syntax_check ;;
   opensagetv-vibe-ffmpeg-mim:validate) exec "$unified" ffmpeg-info "$@" ;;
@@ -106,7 +98,7 @@ case "$project:$command" in
     ;;
   opensagetv-vibe-Xmltv-Plugin:validate)
     python3 "$project_root/scripts/package.py" validate
-    test -f "$(dirname "$project_root")/opensagetv-vibe-FFmpeg-Plugin/.deps/stock/Sage.jar"
+    test -f "$project_root/../../workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/deps/stock/Sage.jar"
     echo 'PASS: XMLTV stock Sage.jar compile dependency is staged'
     ;;
   opensagetv-vibe-Xmltv-Plugin:build) exec "$unified" xmltv "$@" ;;
@@ -144,17 +136,6 @@ case "$project:$command" in
     bash "$project_root/dev.sh" validate "$@"
     exec bash "$project_root/dev.sh" install "$@"
     ;;
-
-  opensagetv-vibe-archive:test|opensagetv-vibe-archive:validate)
-    test -f "$project_root/ARCHIVE_MANIFEST.md"
-    test -f "$project_root/HANDOFF.md"
-    if find "$project_root" -type l ! -exec test -e {} \; -print -quit | grep -q .; then
-      echo 'ERROR: archive contains a broken symbolic link' >&2
-      exit 1
-    fi
-    echo 'PASS: archive structure and provenance documents'
-    ;;
-  opensagetv-vibe-archive:build|opensagetv-vibe-archive:install) artifact_only_install ;;
 
   opensagetv-vibe-build-env:test)
     syntax_check

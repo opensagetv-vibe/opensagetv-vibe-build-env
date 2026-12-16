@@ -7,6 +7,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $projects = Split-Path -Parent $root
+$artifactRoot = Join-Path (Split-Path -Parent $projects) 'workspace'
+& python (Join-Path $root 'workspace.py') | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Project storage initialization failed' }
 $image = if ($env:OPENSAGETV_VIBE_BUILD_IMAGE) { $env:OPENSAGETV_VIBE_BUILD_IMAGE } else { 'opensagetv-vibe-build-env:u26-j11' }
 $container = if ($env:OPENSAGETV_VIBE_DEV_CONTAINER) { $env:OPENSAGETV_VIBE_DEV_CONTAINER } else { 'opensagetv-vibe-dev' }
 $ffmpegCommit = if ($env:OPENSAGETV_VIBE_FFMPEG_COMMIT) { $env:OPENSAGETV_VIBE_FFMPEG_COMMIT } else { 'bf1b838f2ab88b4f8fd83443325c782ea0e0f7fa' }
@@ -102,7 +105,7 @@ function Ensure-DevContainer {
   }
 
   if (Test-DockerObject @('container','inspect',$container)) {
-    $xmltvName = (& docker inspect $container --format '{{index .Config.Labels "org.opensagetv.vibe.xmltv-project-name"}}').Trim()
+    $xmltvName = ((& docker inspect $container | ConvertFrom-Json)[0]).Config.Labels.'org.opensagetv.vibe.xmltv-project-name'
     if ($xmltvName -cne 'opensagetv-vibe-Xmltv-Plugin') {
       Write-Output "Recreating $container because the XMLTV project mount changed."
       Remove-DevContainer
@@ -111,30 +114,45 @@ function Ensure-DevContainer {
   # Case matters to Linux binds even when the Windows checkout is insensitive.
   # A single layout identity covers all four renamed source roots, not plugin IDs.
   if (Test-DockerObject @('container','inspect',$container)) {
-    $layout = (& docker inspect $container --format '{{index .Config.Labels "org.opensagetv.vibe.plugin-layout"}}').Trim()
-    if ($layout -cne 'canonical-plugin-names-v3-sagemc') {
+    $layout = ((& docker inspect $container | ConvertFrom-Json)[0]).Config.Labels.'org.opensagetv.vibe.plugin-layout'
+    if ($layout -cne 'external-workspace-v8') {
       Write-Output "Recreating $container because plugin source mounts changed."
       Remove-DevContainer
     }
   }
   if (-not (Test-DockerObject @('container','inspect',$container))) {
+    # Bind each owner's data, never the parent workspace: nested source aliases
+    # otherwise create empty shortened-name folders in the host workspace.
+    $dataMounts = @()
+    foreach ($owner in Get-ChildItem -LiteralPath $projects -Directory) {
+      $initializer = Join-Path $owner.FullName 'workspace.py'
+      if (-not (Test-Path -LiteralPath $initializer -PathType Leaf)) { continue }
+      & python $initializer | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "Storage initialization failed: $($owner.Name)" }
+      $dataSource = Join-Path $artifactRoot $owner.Name
+      $dataMounts += @('-v', "${dataSource}:/workspace/$($owner.Name)")
+    }
     & docker create --name $container --init `
       --label 'org.opensagetv.vibe.role=unified-dev' `
       --label "org.opensagetv.vibe.projects-root=$projectsId" `
       --label 'org.opensagetv.vibe.xmltv-project-name=opensagetv-vibe-Xmltv-Plugin' `
-      --label 'org.opensagetv.vibe.plugin-layout=canonical-plugin-names-v3-sagemc' `
+      --label 'org.opensagetv.vibe.plugin-layout=external-workspace-v8' `
       --label 'org.opensagetv.vibe.ffmpeg-plugin-project-name=opensagetv-vibe-FFmpeg-Plugin' `
       --entrypoint sleep `
       -v 'opensagetv-vibe-gradle-cache:/work/.gradle' `
       -v 'opensagetv-vibe-ccache:/work/.ccache' `
-      -v "$projects\opensagetv-vibe-core:/work/sagetv" `
+      --env PYTHONDONTWRITEBYTECODE=1 `
+      @dataMounts `
+      -v "${projects}:/projects" `
+      -v "${artifactRoot}\opensagetv-vibe-build-env\tmp\deps\stock-reference:/workspace/stock-reference" `
       -v "$projects\opensagetv-vibe-ffmpeg-mim:/project" `
       -v "$projects\opensagetv-vibe-FFmpeg-Plugin:/workspace/ffmpeg-plugin" `
       -v "$projects\opensagetv-vibe-core-MCP-Plugin:/workspace/core-mcp-plugin" `
+      -v "$projects\opensagetv-vibe-client-extension-Plugin:/workspace/client-extension-plugin" `
       -v "$projects\opensagetv-vibe-WebClient-Plugin:/workspace/web-client-plugin" `
       -v "$projects\opensagetv-vibe-Xmltv-Plugin:/workspace/xmltv-import" `
       -v "$projects\opensagetv-vibe-tmdb-Plugin:/workspace/tmdb" `
-      -v "$projects\opensagetv-vibe-container:/workspace/container" `
+      -v "$projects\sagetvopen-sagetv-server-java11-gpu:/workspace/container" `
       -v "$projects\opensagetv-vibe-logo:/workspace/logo" `
       -v "$projects\opensagetv-vibe-android-client:/workspace/android-client" `
       -v "$projects\opensagetv-vibe-sagemc-Plugin:/workspace/sagemc" `
@@ -211,6 +229,17 @@ switch ($Command) {
     $dockerArgs += @($container, 'bash', '/workspace/release-manifest/scripts/dev-entrypoint.sh', $Command)
     $dockerArgs += $CommandArgs
     & docker @dockerArgs
-    exit $LASTEXITCODE
+    $gateStatus = $LASTEXITCODE
+    if ($gateStatus -ne 0) { exit $gateStatus }
+    if ($Command -in @('ffmpeg-runtime-package','all','release','runtime-all')) {
+      $workspaceRoot = Split-Path -Parent $projects
+      # Cleanup runs on the host: DEV has project binds, not workspace/deleteme.
+      if ((Test-Path -LiteralPath (Join-Path $workspaceRoot 'AGENTS.md')) -and
+          (Test-Path -LiteralPath (Join-Path $workspaceRoot 'projects'))) {
+        & python (Join-Path $root 'scripts/retire-runtime-zips.py') --workspace $workspaceRoot --execute
+        if ($LASTEXITCODE -ne 0) { throw 'Packaging passed, but ZIP retirement failed. Inspect the exact reported path; do not create another staging copy.' }
+      }
+    }
+    exit 0
   }
 }

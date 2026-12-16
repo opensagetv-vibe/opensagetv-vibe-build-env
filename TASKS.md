@@ -11,26 +11,41 @@ the checklist change ledger; release evidence is also recorded in
 
 
 
-- [ ] TOP PRIORITY: complete the owning container STOCK-003 manager/playback/
-  hardware gates for the official binary stock lane. A canonical source-rebuild
-  lane with proposed GCC/ImageLoader/launcher/reproducibility patches is a
-  separate optional upstream qualification, not a stock-runtime prerequisite.
-
-- [ ] Complete the first `web-client-all` gate with the new late-layer Servlet
-  and Playwright/Chromium dependencies, then record its exact image identity.
-
-- [ ] Rerun the complete whole-project `all` release pipeline on the final
-  published component revisions.
-- [ ] Make standalone `release` reject component outputs whose embedded source
-  revision differs from the current repository revision.
-- [ ] Normalize staged release text so host CRLF checkout policy cannot change
-  otherwise identical release hashes.
-- [ ] Batch semantic dirty-state detection so Core verification on a Windows
-  bind mount does not require the current slow per-file fallback.
-- [ ] Remove or normalize unconfigured legacy x264/FFmpeg `distclean` calls so
-  ignored legacy clean errors do not pollute clean-build logs.
+STOCK-CLEANUP-001 and its host-alias follow-up are complete; Mesa remains paused.
 
 ## Checklist change ledger
+
+- [x] **STOCK-CLEANUP-001 dependency (2026-12-09).** Stock-only mounts,
+  checkout/handoff graph and disabled custom-Core/bundled release paths pass
+  affected layout/retirement and11-project handoff checks. Raw test data moves
+  outside projects; central audit/guarded retirement avoids repeated source-tree
+  cleanup. Parent stock GPU ledger/workspace compact report retain exact scope.
+  Expanded external-storage scope: reusable DEV v7 keeps cache volumes and
+  identities, mounts source separately, and sends data to project-owned
+  workspace folders.17 units, guarded retirement/initializer tests, the
+  workflow selftest and11-project handoff selftest pass. Each project owns
+  its initializer; no shared runtime setup dependency. No server change.
+  Follow-up DEV v8 replaces the whole-workspace parent bind with14 exact-owner
+  data binds.12 empty host source aliases removed and no longer recreated;
+  private/retirement roots stay host-only.18 native/18 Linux workflow tests,
+  16 storage tests and actual Core MCP compile/package PASS. Existing image,
+  named caches and ADB-key hash unchanged. Root compact follow-up report is
+  workspace/shared/output/results/STOCK-CLEANUP-001/EXACT_PROJECT_FOLDERS.md.
+
+- **Withdrawn, not passed (2026-12-09, STOCK-CLEANUP-001):** custom-Core build,
+  semantic dirty-state performance and bundled all/release/CRLF tasks no longer
+  apply because the user permanently retires Core refactoring and the bundle.
+  Initial WebKit/Servlet gate was superseded by actual published Web3.4.0 scope;
+  do not turn an old scaffold checkbox into a new required full matrix.
+  Legacy x264/FFmpeg distclean tidying remains optional toolchain work, not a
+  stock-Core requirement or a claimed fix; no engine/toolchain rebuild here.
+
+- [x] **ARTIFACT-RETIRE-001 (2026-12-09).** Post-success Windows/Linux wrapper
+  hooks retire only superseded generated MIM ZIPs to root deleteme. Current,
+  newest prior, future and reasoned rollback/test pins remain. CRC/ownership/
+  path/hash/collision checks, durable move receipts and cleanup log are required.
+  Focused fixture tests cover dry-run, recovery, corrupt current package,
+  collision, tracked files, traversal and unknown-file preservation.
 
 - [x] **PUBLISH-001 pilot preparation (2026-11-26).** User authorizes related
   repository/plugin updates. Stock workflow3tests, native-layout workspace

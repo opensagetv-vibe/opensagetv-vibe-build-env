@@ -1,17 +1,17 @@
 $ErrorActionPreference='Stop'
 $buildEnv=Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $temp=Join-Path ([IO.Path]::GetTempPath()) ('vibe-workspace-test-'+[guid]::NewGuid().ToString('N'))
-$sources=Join-Path $temp 'sources'
+$sources=Join-Path $temp 'source-stage/projects'
 $projects=Join-Path $temp 'projects'
 $bundle=Join-Path $temp 'bundle'
 $repos=@(
-  'opensagetv-vibe-build-env','opensagetv-vibe-core','opensagetv-vibe-container',
+  'opensagetv-vibe-build-env',
   'opensagetv-vibe-ffmpeg-mim','opensagetv-vibe-Xmltv-Plugin',
   'opensagetv-vibe-FFmpeg-Plugin',
   'opensagetv-vibe-core-MCP-Plugin',
   'opensagetv-vibe-tmdb-Plugin',
   'opensagetv-vibe-logo','opensagetv-vibe-android-client',
-  'opensagetv-vibe-sagemc-Plugin','opensagetv-vibe-archive'
+  'opensagetv-vibe-sagemc-Plugin','opensagetv-vibe-client-extension-Plugin','opensagetv-vibe-WebClient-Plugin'
 )
 function Write-Ascii([string]$Path,[string[]]$Value){
   $parent=Split-Path -Parent $Path
@@ -39,8 +39,9 @@ try {
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-mkdir -p "$root/artifacts"
-echo "$1" >> "$root/artifacts/gates.log"
+data="$root/../../workspace/$(basename "$root")/tmp"
+mkdir -p "$data"
+echo "$1" >> "$data/gates.log"
 '@
     [IO.File]::WriteAllText((Join-Path $source 'dev.sh'),$dev.Replace("`r`n","`n")+"`n",[Text.UTF8Encoding]::new($false))
     Write-Ascii (Join-Path $source 'dev.cmd') '@echo off'
@@ -57,7 +58,7 @@ echo "$1" >> "$root/artifacts/gates.log"
     & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `
       (Join-Path $buildEnv 'scripts/create-ai-handoff.ps1') -ProjectRoot $source
     if($LASTEXITCODE){throw "Package creation failed for $repo"}
-    $package=Join-Path $source "artifacts/downloads/$repo-v1.1.0-changed-files-only.zip"
+    $package=Join-Path $source "../../workspace/$repo/output/downloads/$repo-v1.1.0-changed-files-only.zip"
     $destination=Join-Path $bundle "updates/$repo"
     New-Item -ItemType Directory -Force -Path $destination | Out-Null
     Copy-Item -LiteralPath $package -Destination $destination
@@ -76,10 +77,10 @@ echo "$1" >> "$root/artifacts/gates.log"
   foreach($repo in $repos){
     $target=Join-Path $projects $repo
     if((Get-Content (Join-Path $target 'payload.txt') -Raw).Trim() -ne 'updated'){throw "$repo payload was not updated"}
-    $gates=@(Get-Content (Join-Path $target 'artifacts/gates.log'))
+    $gates=@(Get-Content (Join-Path $target "../../workspace/$repo/tmp/gates.log"))
     if(($gates -join ',') -ne 'test,validate,build,install'){throw "$repo gates were $($gates -join ',')"}
   }
-  Write-Output 'PASS: outer ZIP extraction and twelve-repository test/validate/build/install commissioning'
+  Write-Output 'PASS: outer ZIP extraction and eleven active client/plugin/build test/validate/build/install gates; no custom Core'
 } finally {
   if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Recurse -Force}
 }

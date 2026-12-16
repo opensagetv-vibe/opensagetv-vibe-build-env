@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference='Stop'
 $buildEnv=Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 if(-not $ZipPath){
-  $candidate=Get-ChildItem -LiteralPath (Join-Path $buildEnv 'artifacts\downloads') `
+  $candidate=Get-ChildItem -LiteralPath (Join-Path $buildEnv '../../workspace/opensagetv-vibe-build-env/output/downloads') `
     -Filter 'opensagetv-vibe-workspace-*-ai-handoff.zip' |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
   if(-not $candidate){throw 'No workspace handoff ZIP was supplied or found in artifacts/downloads.'}
@@ -22,7 +22,7 @@ try {
   $apply=Join-Path $stage 'tools\apply-workspace-handoff.ps1'
   if(-not (Test-Path -LiteralPath $apply)){throw 'Workspace ZIP lacks its commissioning script.'}
   $packages=@(Get-ChildItem -LiteralPath (Join-Path $stage 'updates') -Recurse -Filter '*-changed-files-only.zip')
-  if($packages.Count -ne 12){throw "Workspace ZIP must contain twelve component packages; found $($packages.Count)."}
+  if($packages.Count -ne 11){throw "Stock-only workspace ZIP must contain eleven active component packages; found $($packages.Count)."}
   & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $apply `
     -BundleRoot $stage -ProjectsRoot $projects
   if($LASTEXITCODE){throw "Workspace commissioning failed with exit $LASTEXITCODE"}

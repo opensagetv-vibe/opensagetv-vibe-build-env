@@ -5,17 +5,17 @@ $buildEnv=Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 if(-not $ProjectsRoot){$ProjectsRoot=Split-Path -Parent $buildEnv}
 $projects=[IO.Path]::GetFullPath($ProjectsRoot)
 $repos=@(
-  'opensagetv-vibe-build-env','opensagetv-vibe-core','opensagetv-vibe-container',
+  'opensagetv-vibe-build-env',
   'opensagetv-vibe-ffmpeg-mim','opensagetv-vibe-Xmltv-Plugin',
   'opensagetv-vibe-FFmpeg-Plugin',
   'opensagetv-vibe-core-MCP-Plugin',
   'opensagetv-vibe-tmdb-Plugin',
   'opensagetv-vibe-logo',
   'opensagetv-vibe-android-client','opensagetv-vibe-sagemc-Plugin',
-  'opensagetv-vibe-archive'
+  'opensagetv-vibe-client-extension-Plugin','opensagetv-vibe-WebClient-Plugin'
 )
 $stage=Join-Path ([IO.Path]::GetTempPath()) ('vibe-workspace-handoff-'+[guid]::NewGuid().ToString('N'))
-$out=Join-Path $buildEnv 'artifacts\downloads'
+$out=Join-Path $buildEnv '../../workspace/opensagetv-vibe-build-env/output/downloads'
 New-Item -ItemType Directory -Force -Path $stage,$out | Out-Null
 try {
   foreach($repo in $repos){
@@ -28,7 +28,7 @@ try {
     $version=(Select-String -LiteralPath $metadata -Pattern '^VERSION=(.+)$').Matches.Groups[1].Value
     $idMatch=Select-String -LiteralPath $metadata -Pattern '^PACKAGE_ID=(.+)$'
     $packageId=if($idMatch){$idMatch.Matches.Groups[1].Value}else{$repo}
-    $package=Join-Path $root "artifacts\downloads\$packageId-v$version-changed-files-only.zip"
+    $package=Join-Path $root "../../workspace/$repo/output/downloads/$packageId-v$version-changed-files-only.zip"
     $destination=Join-Path $stage "updates\$repo"
     New-Item -ItemType Directory -Force -Path $destination | Out-Null
     Copy-Item -LiteralPath $package -Destination $destination

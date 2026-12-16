@@ -14,29 +14,27 @@ class StockWorkflowTests(unittest.TestCase):
     def test_default_and_cross_platform_forwarding(self):
         source = (ROOT/'scripts/dev-entrypoint.sh').read_text()
         self.assertIn('SAGETV_CORE_FLAVOR="${SAGETV_CORE_FLAVOR:-stock}"', source)
-        self.assertIn('SAGETV_CORE_FLAVOR must be stock or vibe', source)
+        self.assertIn('Only stock SageTV is supported', source)
+        self.assertNotIn('core=/work/sagetv', source)
         for name in ('dev.ps1', 'opensagetv-vibe-dev.ps1', 'opensagetv-vibe-dev.sh'):
             self.assertIn('SAGETV_CORE_FLAVOR', (ROOT/name).read_text())
 
-    def test_stock_stage_returns_before_vibe_components(self):
+    def test_stock_stage_has_no_vibe_components(self):
         source = self.function('runtime_stage')
-        stock, legacy = source.split('\n  fi', 1)
-        self.assertIn('scripts/stage-stock-core.py', stock)
-        self.assertIn('return', stock)
+        self.assertIn('scripts/stage-stock-core.py', source)
+        self.assertIn('prepare-stock-references.py', source)
         for forbidden in ('CORE_PACKAGE=', 'XMLTV_OUTPUT=', 'CORE_MCP_OUTPUT='):
-            self.assertNotIn(forbidden, stock)
-        self.assertIn('CORE_PACKAGE=', legacy)
+            self.assertNotIn(forbidden, source)
 
-    def test_stock_validation_and_export_do_not_use_legacy_bundle(self):
-        for name, required, forbidden in (
-            ('runtime_test', 'stock-runtime-validation.sh', 'CORE_SOURCE='),
-            ('release_package', 'export-stock-runtime.sh', 'MIM_SOURCE='),
-        ):
-            stock = self.function(name).split('\n  fi', 1)[0]
-            self.assertIn(required, stock)
-            self.assertIn('return', stock)
-            self.assertNotIn(forbidden, stock)
-        self.assertIn('"$SAGETV_CORE_FLAVOR" == vibe', self.function('runtime_update_test'))
+    def test_stock_runtime_and_retired_escape_paths(self):
+        self.assertIn('sagetv-server-java11-gpu/tests/runtime.py', self.function('runtime_test'))
+        self.assertIn('buildJava11Gpu.py', self.function('runtime_images'))
+        self.assertIn('return 2', self.function('release_package'))
+        self.assertIn('return 2', self.function('runtime_update_package'))
+        source=(ROOT/'scripts/dev-entrypoint.sh').read_text()
+        self.assertNotIn('tests/linux-modern/all.sh',source)
+        self.assertNotIn('CORE_PACKAGE=',source)
+        self.assertNotIn('stage-artifacts.sh',source)
 
 
 if __name__ == '__main__':

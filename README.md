@@ -1,5 +1,33 @@
 # OpenSageTV Vibe unified build environment
 
+## Current local storage
+
+Reusable DEV layout v8 mounts each exact project-owned data directory
+separately. Short source aliases such as `/workspace/android-client` exist only
+inside the container; they must not create folders in the host workspace.
+Private `_EMAIL` and retired `_deleteme` roots are not mounted into DEV.
+
+Run this project's `python workspace.py` from any directory to recreate
+`../../workspace/opensagetv-vibe-build-env/tmp`, `output` and `persistent`.
+Build/test/run entrypoints use these external folders; source stays here.
+`tmp` holds caches/staging/active captures; `output` holds packages, fixtures
+and compact results; `persistent` holds local settings, credentials and keys.
+Do not delete the whole workspace without backing up persistent data and
+private email. Missing folders are recreated; missing unique contents are not.
+Retire obsolete owned data to `workspace/_deleteme/opensagetv-vibe-build-env/` with its
+original relative path. Never empty it automatically. Emails belong only in
+`workspace/_EMAIL/` and never in Git/packages. Older artifact paths below are
+historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
+for the hash-verified relocation map. Shared scripts now live in
+`projects/shared/scripts/`, but this project's initializer is self-contained.
+
+Current stock-only contract (2026-12-09): no Core refactoring or custom server
+build/bundle. The active Docker target is the sibling
+`sagetvopen-sagetv-server-java11-gpu`; clients and plugins retain their independent
+commands/releases. See WORKFLOW.md for the supported layout, pinned read-only
+compatibility references and automatic recoverable ZIP retirement. Earlier
+Core/Vibe/runtime-bundle descriptions below are historical, not active commands.
+
 Optional Web Client WebKit tests (WEBKIT-001): in the existing dev container,
 run `bash /workspace/release-manifest/scripts/setup-webkit.sh`. This uses the
 pinned `/opt/opensagetv-vibe/web-python/bin/python3` environment, installs the

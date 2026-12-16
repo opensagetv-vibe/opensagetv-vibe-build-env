@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; projects="$(cd "$root/.." && pwd)"
+python3 "$root/workspace.py" >/dev/null
 android_project="${OPENSAGETV_VIBE_ANDROID_PROJECT_ROOT:-$projects/opensagetv-vibe-android-client}"
 android_project="$(cd "$android_project" && pwd)"
 sagemc_project="${OPENSAGETV_VIBE_SAGEMC_PROJECT_ROOT:-$projects/opensagetv-vibe-sagemc-Plugin}"
@@ -130,6 +131,11 @@ container_ensure() {
   # A repository rename keeps the same sibling root but invalidates these binds.
   # Recreate only the reusable dev container; named caches/ADB identity persist.
   if docker container inspect "$container" >/dev/null 2>&1 && \
+      [[ "$(docker inspect "$container" --format '{{index .Config.Labels "org.opensagetv.vibe.plugin-layout"}}')" != external-workspace-v8 ]]; then
+    echo "Recreating $container for the stock-only source layout."
+    container_remove
+  fi
+  if docker container inspect "$container" >/dev/null 2>&1 && \
       [[ "$(docker inspect "$container" --format '{{index .Config.Labels "org.opensagetv.vibe.xmltv-project-name"}}')" != opensagetv-vibe-Xmltv-Plugin ]]; then
     echo "Recreating $container because the XMLTV project mount changed."
     container_remove
@@ -140,11 +146,21 @@ container_ensure() {
     container_remove
   fi
   if ! docker container inspect "$container" >/dev/null 2>&1; then
+    # Keep source aliases container-local. A parent /workspace host bind makes
+    # Docker create those shortened mountpoint names in the user's data root.
+    local owner data_source
+    local -a data_mounts=()
+    for owner in "$projects"/*; do
+      [[ -d "$owner" && -f "$owner/workspace.py" ]] || continue
+      python3 "$owner/workspace.py" >/dev/null
+      data_source="$(dirname "$projects")/workspace/$(basename "$owner")"
+      data_mounts+=(-v "$data_source:/workspace/$(basename "$owner")")
+    done
     docker create --name "$container" --init \
       --label org.opensagetv.vibe.role=unified-dev \
       --label "org.opensagetv.vibe.projects-root=$projects_id" \
       --label org.opensagetv.vibe.xmltv-project-name=opensagetv-vibe-Xmltv-Plugin \
-      --label org.opensagetv.vibe.plugin-layout=canonical-plugin-names-v3-sagemc \
+      --label org.opensagetv.vibe.plugin-layout=external-workspace-v8 \
       --label org.opensagetv.vibe.ffmpeg-plugin-project-name=opensagetv-vibe-FFmpeg-Plugin \
       --label "org.opensagetv.vibe.android-project-root=$android_project_id" \
       --label "org.opensagetv.vibe.sagemc-project-root=$sagemc_project_id" \
@@ -155,7 +171,10 @@ container_ensure() {
       --entrypoint sleep \
       -v opensagetv-vibe-gradle-cache:/work/.gradle \
       -v opensagetv-vibe-ccache:/work/.ccache \
-      -v "$projects/opensagetv-vibe-core:/work/sagetv" \
+      -v "$root/../../workspace/opensagetv-vibe-build-env/tmp/deps/stock-reference:/workspace/stock-reference" \
+      --env PYTHONDONTWRITEBYTECODE=1 \
+      "${data_mounts[@]}" \
+      -v "$projects:/projects" \
       -v "$projects/opensagetv-vibe-ffmpeg-mim:/project" \
       -v "$ffmpeg_plugin_project:/workspace/ffmpeg-plugin" \
       -v "$core_mcp_project:/workspace/core-mcp-plugin" \
@@ -163,7 +182,7 @@ container_ensure() {
       -v "$web_client_project:/workspace/web-client-plugin" \
       -v "$projects/opensagetv-vibe-Xmltv-Plugin:/workspace/xmltv-import" \
       -v "$tmdb_project:/workspace/tmdb" \
-      -v "$projects/opensagetv-vibe-container:/workspace/container" \
+      -v "$projects/sagetvopen-sagetv-server-java11-gpu:/workspace/container" \
       -v "$projects/opensagetv-vibe-logo:/workspace/logo" \
       -v "$android_project:/workspace/android-client" \
       -v "$sagemc_project:/workspace/sagemc" \
@@ -216,8 +235,17 @@ case "$cmd" in
     done
     interactive=()
     [[ "$cmd" != android-mcp ]] || interactive=(-i)
-    exec docker exec "${interactive[@]}" "${exec_environment[@]}" "$container" \
+    docker exec "${interactive[@]}" "${exec_environment[@]}" "$container" \
       bash /workspace/release-manifest/scripts/dev-entrypoint.sh "$cmd" "$@"
+    # set -e prevents cleanup after ANY failed build/test/release gate.
+    case "$cmd" in
+      ffmpeg-runtime-package|all|release|runtime-all)
+        workspace_root="$(cd "$projects/.." && pwd)"
+        if [[ -f "$workspace_root/AGENTS.md" && -d "$workspace_root/projects" ]]; then
+          python3 "$root/scripts/retire-runtime-zips.py" --workspace "$workspace_root" --execute
+        fi
+        ;;
+    esac
     ;;
   *)
     echo "Usage: $0 {image|start|stop|remove-dev|all|core|core-mcp-test|core-mcp-validate|core-mcp-build|core-mcp-all|client-extension-test|client-extension-validate|client-extension-build|client-extension-package|client-extension-all|ffmpeg-linux|ffmpeg-windows|ffmpeg-info|test-mim|ffmpeg-runtime-package|ffmpeg-plugin-test|ffmpeg-plugin-validate|ffmpeg-plugin-build|ffmpeg-plugin-all|xmltv|tmdb-test|tmdb-validate|tmdb-build|tmdb-all|tmdb-consumer-test|logo-info|logo-test|logo-validate|logo-build|logo-install|logo-all|android-info|android-test|android-validate|android-build|android-bundle|android-bundle-install|android-all|android-mcp|sagemc-test|sagemc-validate|sagemc-build|sagemc-all|runtime-stage|runtime-images|runtime-image-status|runtime-test|runtime-update-package|runtime-update-test|release|runtime-all|clean|shell}" >&2

@@ -1,5 +1,92 @@
 # Common project workflow
 
+## Current local storage
+
+DEV layout `external-workspace-v8` binds exact project-owned data roots one by
+one, not the entire host workspace. Existing short source aliases stay inside
+the container. Do not recreate empty host `android-client`, `tmdb`,
+`release-manifest` or other alias folders; they are obsolete. Existing image,
+named cache volumes and persistent ADB identity remain unchanged.
+
+Run this project's `python workspace.py` from any directory to recreate
+`../../workspace/opensagetv-vibe-build-env/tmp`, `output` and `persistent`.
+Build/test/run entrypoints use these external folders; source stays here.
+`tmp` holds caches/staging/active captures; `output` holds packages, fixtures
+and compact results; `persistent` holds local settings, credentials and keys.
+Do not delete the whole workspace without backing up persistent data and
+private email. Missing folders are recreated; missing unique contents are not.
+Retire obsolete owned data to `workspace/_deleteme/opensagetv-vibe-build-env/` with its
+original relative path. Never empty it automatically. Emails belong only in
+`workspace/_EMAIL/` and never in Git/packages. Older artifact paths below are
+historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
+for the hash-verified relocation map. Shared scripts now live in
+`projects/shared/scripts/`, but this project's initializer is self-contained.
+
+## Central artifact storage (workspace override, 2026-12-09)
+
+Raw recordings, screenshots and session logs are not project content. In the
+managed workspace use `../../artifacts/opensagetv-vibe-build-env/active/<task-ID>/` for ongoing
+evidence, `../../artifacts/temp/` for disposable staging, and workspace-root
+`deleteme/` for retired data. Preserve compact outcomes in this project's
+`artifacts/results/<task-ID>/`. Do not recreate old project-local capture roots
+or junctions. Existing historical raw paths map through the workspace
+STOCK-CLEANUP-001 relocation/retirement receipts. For older tools, supply or
+update the explicit central output path before reuse. Source, canonical
+fixtures, credentials, pairing identities, caches and current delivery/build
+interfaces remain maintained inputs, not blanket cleanup targets.
+
+Use workspace `scripts/workspace-artifacts.py path|audit|retire` and
+`artifacts/README.md`; retire completed task data in the same session after
+recording results. This supersedes older project-local raw-capture paths below.
+
+
+## Stock-only workflow (supersedes historical lanes below)
+
+The custom Core, archive and Vibe runtime projects are permanently retired.
+Do not clone, build, package or restore them automatically. The supported
+runtime is the sibling `sagetvopen-sagetv-server-java11-gpu` upstream checkout.
+Its source/tools bind at `/workspace/container`; pinned read-only upstream
+API/STV inputs bind at `/workspace/stock-reference` and are verified by
+`scripts/prepare-stock-references.py`. They are NOT a Core build or runtime.
+
+Use component test/build/package commands for clients/plugins. `all` now
+validates/builds those components plus the official stock GPU image; it never
+builds Core, seeds add-ons, publishes images or assembles a custom-Core bundle.
+`core`, legacy component-copy update, bundled `release` and blanket `clean`
+commands fail explicitly. Application add-ons use the SageTV plugin manager.
+The upstream GPU Docker PR/publication stays separate from Vibe source pushes.
+Its maintainer owns Docker Hub. Current local image tags are not registry pushes.
+
+Workspace handoff creation/application now covers eleven active build/client/
+plugin checkouts, not retired Core/archive/runtime repositories. The stock
+Docker contribution is maintained through its own upstream checkout/PR.
+Historical examples below are background only when they mention retired lanes.
+
+## Generated runtime ZIP retirement
+
+In a managed workspace (`AGENTS.md` beside `projects/`), successful
+`ffmpeg-runtime-package`, `all` and `runtime-all` now finish with
+host-side `scripts/retire-runtime-zips.py --workspace <root> --execute`.
+Both current-platform ZIPs must exist and pass CRC; failed packaging/tests
+never trigger retirement. Python 3 is needed on the host for this cleanup
+step (`python` on Windows, `python3` on Linux). The DEV container has no
+workspace-root bind and cannot safely perform these moves itself.
+
+Keep the authoritative current version, newest earlier version, newer versions
+and every reasoned active-test/rollback pin in `config/runtime-zip-retention.json`.
+Register a version there BEFORE deployment/testing needs its local rollback;
+remove the pin only after the owner confirms it is no longer needed. Existing
+AMD pins remain conservative pending that review. No age-based cleanup.
+Only exact generated MIM runtime ZIP names in its `output/plugin/` qualify;
+tracked files, unknown names, source, fixtures and non-ZIP metadata stay put.
+
+Run without `--execute` for a read-only plan. Moves preserve the original
+workspace-relative path under root `deleteme/`, verify SHA256, refuse reparse
+paths/collisions, and journal each completed move plus CLEANUP_REPORT.md.
+No permanent deletion, quarantine or duplicate staging. If blocked, report
+the exact path, release its owner and reconcile the receipt before retrying.
+Emptying `deleteme` is the user's separate action that actually frees space.
+
 ## Optional WebKit engine setup
 
 For actual headless playback, run `scripts/prepare-headless-audio.sh` inside
@@ -36,10 +123,10 @@ Apply this policy to every task workflow, including dependency fixes across
 Vibe repositories. Fix and test necessary plugins and update the test-server
 plugin without asking again solely for repository-boundary approval.
 
-Prefer client fixes, then the owning stock-compatible plugin. `.232` is stock
-too: preserve Sage.jar, bundled Core natives and stock FFmpeg. Missing interfaces
-use supported plugin/container options or remain documented unavailable, never
-a Core-patching fallback. Keep optional negotiation and older-client fallback.
+Prefer client fixes, then the owning stock-compatible plugin. All commissioned
+servers, including `.232`, preserve stock Sage.jar, bundled Core natives and
+stock FFmpeg. Missing interfaces use supported plugin/container options or stay
+documented unavailable; never patch Core as a production or testing fallback.
 
 Stock `.175` installation changes are limited to plugin installation/update.
 Do not modify its stock Sage.jar, stock FFmpeg, Core binaries, or server
